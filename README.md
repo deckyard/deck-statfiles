@@ -13,6 +13,8 @@ variables with their labels, display formats, value labels and declared
 missing values, and the cells by column, ready for `stats` and `linalg` or
 as CSV. Read-only.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 **[Documentation](https://deckyard.github.io/deck-statfiles/)**
 
 ## Install
@@ -39,7 +41,7 @@ fs.writeString("survey.csv", statfiles.toCsv($ds, true));
 
 ## Requirements
 
-Jennifer 0.28.0 or newer. No capability: the readers take the file as
+Jennifer 0.29.0 or newer. No capability: the readers take the file as
 `bytes`, so reading it from disk is the caller's.
 
 ## Development
