@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the xpt topic: SAS XPORT .xpt, versions 5 and 8 (SAS TS-140
 # and the "Record Layout for a SAS Version 8 or 9 Data Set in SAS Transport
@@ -117,7 +117,7 @@ func looksLikeXpt(data as bytes) {
  * @example
  *   def ds as statfiles.Dataset init statfiles.readXpt(fs.readBytes("dm.xpt"), statfiles.options());
  */
-export func readXpt(data as bytes, opts as Options) {
+export func readXpt(data as bytes, opts as Options) as Dataset {
     def charset as string init xptCharset($opts);
     def members as list of XptMember init xptScan($data, $charset);
     if (len($members) == 0) {
@@ -151,7 +151,7 @@ export func readXpt(data as bytes, opts as Options) {
  *       io.printf("%s: %d rows\n", $ds.name, $ds.rowCount);
  *   }
  */
-export func readXptMembers(data as bytes, opts as Options) {
+export func readXptMembers(data as bytes, opts as Options) as list of Dataset {
     def charset as string init xptCharset($opts);
     def members as list of XptMember init xptScan($data, $charset);
     def used as int init 0;

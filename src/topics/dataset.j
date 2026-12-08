@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the dataset topic: the result types, options, format detection
 # and dispatch, the cell and column accessors, CSV output, and the helpers
@@ -125,7 +125,7 @@ export def struct Options {
  *
  * @return {Options} the options
  */
-export func options() {
+export func options() as Options {
     return Options{encoding: "", maxCells: DEFAULT_MAX_CELLS, maxBytes: DEFAULT_MAX_BYTES};
 }
 
@@ -289,7 +289,7 @@ func charsetName(name as string) {
  * @example
  *   statfiles.valueKey(3.0);   # "3"
  */
-export func valueKey(x as float) {
+export func valueKey(x as float) as string {
     if (math.abs($x) < 9007199254740992.0 and $x == convert.toFloat(math.floor($x))) {
         return convert.toString(math.floor($x));
     }
@@ -304,7 +304,7 @@ export func valueKey(x as float) {
  *   SAS format catalog `sas7bcat` (which `read` refuses), or `""` when it
  *   is none of them
  */
-export func detect(data as bytes) {
+export func detect(data as bytes) as string {
     if (looksLikeDta($data)) {
         return "dta";
     }
@@ -339,7 +339,7 @@ export func detect(data as bytes) {
  * @example
  *   def ds as statfiles.Dataset init statfiles.read(fs.readBytes("trial.dta"));
  */
-export func read(data as bytes) {
+export func read(data as bytes) as Dataset {
     return readWith($data, options());
 }
 
@@ -352,7 +352,7 @@ export func read(data as bytes) {
  * @throws {Error} kind `"statfiles"` for an unknown format or a malformed
  *   file, `"limit"` over a cap
  */
-export func readWith(data as bytes, opts as Options) {
+export func readWith(data as bytes, opts as Options) as Dataset {
     def f as string init detect($data);
     if ($f == "dta") {
         return readDta($data, $opts);
@@ -382,7 +382,7 @@ export func readWith(data as bytes, opts as Options) {
  * @param name {string} the variable's name, exactly as stored
  * @return {int} its index in `variables`, -1 if there is none
  */
-export func indexOf(ds as Dataset, name as string) {
+export func indexOf(ds as Dataset, name as string) as int {
     def i as int init 0;
     for (def v in $ds.variables) {
         if ($v.name == $name) {
@@ -443,7 +443,7 @@ func checkRow(ds as Dataset, row as int) {
  * @return {Variable} the variable
  * @throws {Error} kind `"statfiles"` if there is no such variable
  */
-export func variable(ds as Dataset, name as string) {
+export func variable(ds as Dataset, name as string) as Variable {
     return $ds.variables[indexOrFail($ds, $name)];
 }
 
@@ -453,7 +453,7 @@ export func variable(ds as Dataset, name as string) {
  * @param ds {Dataset} the dataset
  * @return {list of string} the names
  */
-export func names(ds as Dataset) {
+export func names(ds as Dataset) as list of string {
     def out as list of string init [];
     for (def v in $ds.variables) {
         $out[] = $v.name;
@@ -471,7 +471,7 @@ export func names(ds as Dataset) {
  * @return {list of float} one value per row
  * @throws {Error} kind `"statfiles"` for a string variable or a missing cell
  */
-export func column(ds as Dataset, name as string) {
+export func column(ds as Dataset, name as string) as list of float {
     def i as int init numericIndex($ds, $name);
     def miss as list of string init $ds.missing[$i];
     def r as int init 0;
@@ -492,7 +492,7 @@ export func column(ds as Dataset, name as string) {
  * @return {list of float} the present values
  * @throws {Error} kind `"statfiles"` for a string variable
  */
-export func present(ds as Dataset, name as string) {
+export func present(ds as Dataset, name as string) as list of float {
     def i as int init numericIndex($ds, $name);
     def nums as list of float init $ds.numbers[$i];
     def miss as list of string init $ds.missing[$i];
@@ -515,7 +515,7 @@ export func present(ds as Dataset, name as string) {
  * @return {list of string} one value per row
  * @throws {Error} kind `"statfiles"` for a numeric variable
  */
-export func textColumn(ds as Dataset, name as string) {
+export func textColumn(ds as Dataset, name as string) as list of string {
     def i as int init indexOrFail($ds, $name);
     if ($ds.variables[$i].type != "string") {
         fail("the variable " + $name + " holds numbers, not strings");
@@ -531,7 +531,7 @@ export func textColumn(ds as Dataset, name as string) {
  * @param row {int} the row, from 0
  * @return {string} `""` when present, else `.`, `.a` to `.z`, `._` or `user`
  */
-export func missingCode(ds as Dataset, name as string, row as int) {
+export func missingCode(ds as Dataset, name as string, row as int) as string {
     def i as int init indexOrFail($ds, $name);
     checkRow($ds, $row);
     return $ds.missing[$i][$row];
@@ -545,7 +545,7 @@ export func missingCode(ds as Dataset, name as string, row as int) {
  * @param row {int} the row, from 0
  * @return {bool} true when missing
  */
-export func isMissing(ds as Dataset, name as string, row as int) {
+export func isMissing(ds as Dataset, name as string, row as int) as bool {
     return missingCode($ds, $name, $row) != "";
 }
 
@@ -558,7 +558,7 @@ export func isMissing(ds as Dataset, name as string, row as int) {
  * @param row {int} the row, from 0
  * @return {float} the value
  */
-export func number(ds as Dataset, name as string, row as int) {
+export func number(ds as Dataset, name as string, row as int) as float {
     def i as int init numericIndex($ds, $name);
     checkRow($ds, $row);
     def code as string init $ds.missing[$i][$row];
@@ -578,7 +578,7 @@ export func number(ds as Dataset, name as string, row as int) {
  * @param row {int} the row, from 0
  * @return {string} the text
  */
-export func text(ds as Dataset, name as string, row as int) {
+export func text(ds as Dataset, name as string, row as int) as string {
     def i as int init indexOrFail($ds, $name);
     checkRow($ds, $row);
     return cellText($ds, $i, $row);
@@ -611,7 +611,7 @@ func cellText(ds as Dataset, i as int, row as int) {
  * @param row {int} the row, from 0
  * @return {string} the label, `""` when the value has none
  */
-export func labelOf(ds as Dataset, name as string, row as int) {
+export func labelOf(ds as Dataset, name as string, row as int) as string {
     def i as int init indexOrFail($ds, $name);
     checkRow($ds, $row);
     def key as string init cellText($ds, $i, $row);
@@ -633,7 +633,7 @@ export func labelOf(ds as Dataset, name as string, row as int) {
  *   has one
  * @return {string} the CSV text
  */
-export func toCsv(ds as Dataset, labels as bool) {
+export func toCsv(ds as Dataset, labels as bool) as string {
     def out as list of list of string init [names($ds)];
     for (def r in 0..$ds.rowCount) {
         def rec as list of string init [];

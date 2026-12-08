@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the dta topic: Stata .dta, the released formats 104 to 119.
 # Spliced into statfiles.j via include. Formats 104 to 115 have a fixed
@@ -134,7 +134,7 @@ func dtaOldRelease(r as int) {
  * @example
  *   def ds as statfiles.Dataset init statfiles.readDta(fs.readBytes("auto.dta"), statfiles.options());
  */
-export func readDta(data as bytes, opts as Options) {
+export func readDta(data as bytes, opts as Options) as Dataset {
     if (binary.startsWith($data, encoding.encode("utf-8", DTA_TAGGED))) {
         def head as DtaHead init dtaTaggedHead($data, $opts);
         def tail as DtaTail init dtaTaggedTail($data, $head);

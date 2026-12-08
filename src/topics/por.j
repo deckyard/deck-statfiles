@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the por topic: SPSS portable .por. Spliced into statfiles.j via include.
 #
@@ -814,7 +814,7 @@ func porNumber(s as bytes, c as PorCursor) {
             $x = $mant / POR_POWERS[-$k];
         } elseif ($whole >= 0 and $k < 0 and -$k < len(POR_INT_POWERS)) {
             # exact in decimal, then rounded once; places for 20 guard digits
-            $x = decimal.toFloat(decimal.div(
+            $x = decimal.toFloat(decimal.divRound(
                 $whole,
                 POR_INT_POWERS[-$k],
                 math.max(0, math.ceil(-$lg)) + 40));
@@ -879,7 +879,7 @@ func porExact(s as bytes, start as int, end as int, k as int, lg as float, whole
     } else {
         # enough places for every significant digit and 20 guard digits
         def places as int init math.max(0, math.ceil(-$lg)) + 2 * $digits + 20;
-        $exact = decimal.div($m, $power, $places);
+        $exact = decimal.divRound($m, $power, $places);
     }
     def x as float init HIGHEST;
     try {
@@ -944,7 +944,7 @@ func porLast(s as bytes, c as PorCursor) {
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over a cap
  */
-export func readPor(data as bytes, opts as Options) {
+export func readPor(data as bytes, opts as Options) as Dataset {
     checkSize($opts, 0, 0);
     def s as bytes init porStream($data);
     need($s, 0, POR_RECORDS_AT, "the header");

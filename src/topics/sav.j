@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the sav topic: SPSS .sav and .zsav. Spliced into statfiles.j via include.
 #
@@ -920,7 +920,7 @@ func savUnzip(data as bytes, d as SavDict, opts as Options) {
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over a cap
  */
-export func readSav(data as bytes, opts as Options) {
+export func readSav(data as bytes, opts as Options) as Dataset {
     checkSize($opts, 0, 0);
     def d as SavDict init savDictionary($data);
     def cs as string init savCharset($d, $opts);

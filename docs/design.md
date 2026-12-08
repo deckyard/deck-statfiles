@@ -145,9 +145,10 @@ time.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.28.0` (the calls 0.29.0 removes are replaced by their 0.28.0 forms), the default binary only: the UTF-8 codecs of
+- Floor `>=0.29.0`, the default binary only: `decimal.divRound` (the `.por`
+  reader's scaled division) arrived in 0.29.0; the UTF-8 codecs of
   `encoding.encode` / `decode`, `strings.replicate` and
-  `testing.assertThrowsArgs` arrived in 0.27.0.
+  `testing.assertThrowsArgs` in 0.27.0.
 - The `binary` number readers, bulk reads (`binary.readFloats`, `binary.readInts`) and
   the byte operations the `.sas7bdat` bulk decoder uses (0.26.0).
 - `compress` (zlib), `encoding`, `decimal` and the bundled `csv` module.
