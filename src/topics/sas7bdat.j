@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the sas7bdat topic: SAS data sets (.sas7bdat). SAS does not
 # document the format; this follows the reverse engineering of ReadStat
@@ -358,7 +358,7 @@ func looksLikeSas7bcat(data as bytes) {
  * @example
  *   def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"), statfiles.options());
  */
-export func readSas7bdat(data as bytes, opts as Options) {
+export func readSas7bdat(data as bytes, opts as Options) as Dataset {
     if (looksLikeSas7bcat($data)) {
         fail("a SAS format catalog, not a data set: readSas7bcat reads it");
     }
@@ -1584,7 +1584,7 @@ func sas7Decode(
 func sas7MissingCodes() {
     def out as list of string init [SAS7_MAYBE_INFINITE];
     for (def b in 1..256) {
-        $out[] = sas7Tag((~ $b) & 0xFF);
+        $out[] = sas7Tag((~$b) & 0xFF);
     }
     return $out;
 }
@@ -1887,7 +1887,7 @@ func sas7Numbers(raws as list of int, name as string) {
                 fail("an infinite value of " + $name);
             }
             $nums[] = 0.0;
-            $miss[] = sas7Tag((~ ($raw >> 40)) & 0xFF);
+            $miss[] = sas7Tag((~($raw >> 40)) & 0xFF);
             continue;
         }
         def x as float;

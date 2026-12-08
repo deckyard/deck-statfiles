@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # statfiles - the sas7bcat topic: the value labels of SAS format catalogs
 # (.sas7bcat), as ReadStat reads them, and attaching them to a data set.
@@ -71,7 +71,9 @@ def const SAS7C_SIGN as int init -9223372036854775807 - 1;
  * @example
  *   def formats as map of string to map of string to string init statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options());
  */
-export func readSas7bcat(data as bytes, opts as Options) {
+export func readSas7bcat(
+    data as bytes,
+    opts as Options) as map of string to map of string to string {
     if (looksLikeSas7bdat($data)) {
         fail("a SAS data set, not a format catalog: readSas7bdat reads it");
     }
@@ -460,7 +462,7 @@ func sas7cKey(raw as int) {
     }
     def bits as int init 0;
     if ($raw > 0) {
-        $bits = ~ $raw;
+        $bits = ~$raw;
     } else {
         $bits = $raw ^ SAS7C_SIGN;
     }
@@ -481,7 +483,7 @@ func sas7cKey(raw as int) {
  * @example
  *   statfiles.sasFormatName("$GENDER6.");   # "$GENDER"
  */
-export func sasFormatName(format as string) {
+export func sasFormatName(format as string) as string {
     def m as regex.Match init regex.find(
         '^(\$?[A-Za-z_](?:[A-Za-z0-9_]*[A-Za-z_])?)[0-9]*\.[0-9]*$',
         $format);
@@ -505,7 +507,9 @@ export func sasFormatName(format as string) {
  *   $ds = statfiles.withSasLabels($ds, statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options()));
  *   io.printf("%s\n", statfiles.labelOf($ds, "sex", 0));
  */
-export func withSasLabels(ds as Dataset, catalog as map of string to map of string to string) {
+export func withSasLabels(
+    ds as Dataset,
+    catalog as map of string to map of string to string) as Dataset {
     for (def i in 0..len($ds.variables)) {
         def name as string init sasFormatName($ds.variables[$i].format);
         if ($name == "" or not maps.has($catalog, $name)) {
