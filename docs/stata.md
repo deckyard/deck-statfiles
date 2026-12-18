@@ -116,6 +116,5 @@ anything is allocated. Everything else that is wrong throws kind
 - a value label table whose sizes disagree or whose text offset lies outside
   it
 
-Numeric columns are read in bulk, one call per column; reading 10,000 rows of
-20 variables (16 numeric, 4 string) takes about 0.05 s, most of it in the
-string columns.
+Numeric columns are read in bulk, one call per column, which makes `.dta` the
+fastest format to read; most of the time goes to the string columns.

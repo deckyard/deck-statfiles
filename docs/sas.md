@@ -140,4 +140,5 @@ try {
 }
 ```
 
-Reading takes about 0.6 seconds for 10,000 rows of 20 variables.
+Reading is linear in the number of cells, slower than a `.dta` or `.sav` of
+the same table and faster than a compressed `.sas7bdat` ([Speed](speed.md)).

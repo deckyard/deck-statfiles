@@ -62,8 +62,8 @@ Out of scope:
   numbers in 3 to 8 bytes, missing values from NaN tags. Every 64-bit field
   is range-checked before arithmetic. Numbers are decoded in bulk: the NaN
   tags are marked and cleared with byte-wise operations over whole row
-  chunks, then whole columns are read as floats at once, which made
-  3- to 7-byte numbers about three times faster than decoding per cell.
+  chunks, then whole columns are read as floats at once, which is much
+  faster than decoding per cell, for 3- to 7-byte numbers too.
 - **`.sas7bcat` labels.** `readSas7bcat` maps a format name (upper case, no
   period) and a value key to a label; `withSasLabels` attaches them, `$`
   formats to string variables, the others to numeric ones. A format with
@@ -95,12 +95,12 @@ deck reads no server and has no error struct.
   a data set and the labels of a catalog, checked before they are read.
 - `Options.maxBytes` (`DEFAULT_MAX_BYTES`, 256 MiB) bounds the `.zsav`
   zlib blocks, the expansion of SPSS bytecode (one code byte can stand for
-  8 bytes) and the size of a catalog.
+  8 bytes), the rows of a compressed `.sas7bdat` and the size of a catalog.
 - Every offset, length and count read from a file is checked against what
   is left before use; `.sas7bcat` block chains must stay within their page
   and the file, since a looping chain was unbounded work.
-- Memory is about 0.2 KB per cell whatever the format, about 0.5 GB at the
-  default cell cap; lower it for untrusted files.
+- Memory is linear in the number of cells whatever the format, so the cell
+  cap bounds it; lower the cap for untrusted files.
 
 ## Testing and validation
 
@@ -120,15 +120,9 @@ deck reads no server and has no error struct.
   labels match the GSS Stata release for 941 of 942 variables. About
   124,000 truncated or mutated inputs, and 38,000 corrupted SAS files, gave
   only `statfiles` or `limit`.
-- Timing for 10k rows by 20 variables, on Jennifer 0.28.0 unless noted:
-
-  | Format | Time |
-  |---|---|
-  | `.dta` | about 0.05 s |
-  | SPSS `.sav` | 0.15 s; compressed about 0.5 s (estimate) |
-  | XPORT | about 0.6 s |
-  | `.sas7bdat` | 0.7 to 3.3 s (RDC slowest; Jennifer 0.27.0) |
-  | `.por` | about 4 s |
+- Reading is linear in the number of cells. `.dta` is the fastest format,
+  then `.sav`, XPORT and uncompressed `.sas7bdat`; compressed `.sas7bdat`
+  (RDC slowest) and `.por` are the slowest ([Speed](speed.md)).
 
 Not covered: files written by the vendors' own software are represented by
 the third-party samples and real data sets above, not generated at test
@@ -145,12 +139,13 @@ time.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.29.0`, the default binary only: `decimal.divRound` (the `.por`
-  reader's scaled division) arrived in 0.29.0; the UTF-8 codecs of
+- Floor `>=0.29.0`, the default binary only, for `decimal.divRound` (the
+  `.por` reader's scaled division); it also covers the UTF-8 codecs of
   `encoding.encode` / `decode`, `strings.replicate` and
-  `testing.assertThrowsArgs` in 0.27.0.
-- The `binary` number readers, bulk reads (`binary.readFloats`, `binary.readInts`) and
-  the byte operations the `.sas7bdat` bulk decoder uses (0.26.0).
+  `testing.assertThrowsArgs`.
+- The `binary` number readers, bulk reads (`binary.readFloats`,
+  `binary.readInts`) and the byte operations the `.sas7bdat` bulk decoder
+  uses.
 - `compress` (zlib), `encoding`, `decimal` and the bundled `csv` module.
 - Caps as kind `"limit"` (`jennifer`'s M28.54, a reached cap is kind
   "limit").
