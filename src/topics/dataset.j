@@ -9,10 +9,12 @@
 /** The `kind` of every error the deck throws for a malformed file or a bad argument. */
 export def const ERROR_KIND as string init "statfiles";
 
-/** The most cells (rows times variables) a reader takes unless `Options.maxCells` says otherwise. */
+/**
+ * The most cells (rows times variables) a reader takes unless `Options.maxCells` says otherwise.
+ */
 export def const DEFAULT_MAX_CELLS as int init 2000000;
 
-/** The most bytes compressed SPSS cases (`.zsav`, bytecode) may unpack to unless `Options.maxBytes` says otherwise. */
+/** The default `Options.maxBytes`: unpacked SPSS cases and `.sas7bdat` rows, a `.sas7bcat`. */
 export def const DEFAULT_MAX_BYTES as int init 268435456;
 
 /** The missing code of a system-missing cell: Stata's and SAS's `.`, SPSS's SYSMIS. */
@@ -104,7 +106,8 @@ export def struct Dataset {
  *
  * @field encoding {string} the character set of the text, overriding what
  *   the file declares; `""` takes the file's own, or the format's default
- *   (`windows-1252` for Stata before 118 and for SAS, `utf-8` otherwise)
+ *   (`windows-1252` for Stata before 118 and for SAS, `utf-8` otherwise; a
+ *   `.por` file that is not valid UTF-8 is read as `windows-1252`)
  * @field maxCells {int} the most cells (rows times variables) read, and the
  *   most value labels `readSas7bcat` reads; kind `"limit"` beyond
  * @field maxBytes {int} the most bytes compressed SPSS cases unpack to,
@@ -232,7 +235,8 @@ func decodeBytes(b as bytes, charset as string) {
         try {
             $s = encoding.decode("utf-8", $b);
         } catch (e) {
-            fail("text that is not valid UTF-8 (set Options.encoding if the file is in another character set)");
+            fail("text that is not valid UTF-8 (set Options.encoding if the file is in another " +
+                "character set)");
         }
     } else {
         try {
@@ -508,7 +512,8 @@ export func present(ds as Dataset, name as string) as list of float {
 }
 
 /**
- * Every value of a string variable, without trailing blanks.
+ * Every value of a string variable, as `Dataset.texts` holds it: Stata's
+ * with their trailing blanks, SPSS's and SAS's without.
  *
  * @param ds {Dataset} the dataset
  * @param name {string} the variable's name
