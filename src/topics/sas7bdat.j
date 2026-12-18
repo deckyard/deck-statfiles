@@ -23,9 +23,12 @@
 
 # The first 32 bytes of a data set, of a data set written by some other
 # programs, and of a format catalog.
-def const SAS7_MAGIC as string init "000000000000000000000000c2ea8160b31411cfbd92080009c7318c181f1011";
-def const SAS7_MAGIC_ALT as string init "00000000000000000000000000000000000000000000000000000000181f1011";
-def const SAS7_MAGIC_CATALOG as string init "000000000000000000000000c2ea8163b31411cfbd92080009c7318c181f1011";
+def const SAS7_MAGIC as string init "000000000000000000000000c2ea8160" +
+    "b31411cfbd92080009c7318c181f1011";
+def const SAS7_MAGIC_ALT as string init "00000000000000000000000000000000" +
+    "000000000000000000000000181f1011";
+def const SAS7_MAGIC_CATALOG as string init "000000000000000000000000c2ea8163" +
+    "b31411cfbd92080009c7318c181f1011";
 
 # The character set of a file whose header names none (code 0, or 204 "any").
 def const SAS7_DEFAULT_CHARSET as string init "windows-1252";
@@ -356,7 +359,8 @@ func looksLikeSas7bcat(data as bytes) {
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over
  *   `Options.maxCells` or `Options.maxBytes`
  * @example
- *   def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"), statfiles.options());
+ *   def ds as statfiles.Dataset init
+ *       statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"), statfiles.options());
  */
 export func readSas7bdat(data as bytes, opts as Options) as Dataset {
     if (looksLikeSas7bcat($data)) {
@@ -880,7 +884,8 @@ func sas7RowSize(data as bytes, at as int, size as int, head as Sas7Head, m as S
     if ($m.totalRows < 0 or $m.deletedRows < 0 or $m.deletedRows > $m.totalRows) {
         fail(io.sprintf("%d rows of which %d deleted", $m.totalRows, $m.deletedRows));
     }
-    if ($m.mixRows < 0 or $m.mixRows > $head.pageSize or $m.mixRows * $m.rowLength > $head.pageSize) {
+    if ($m.mixRows < 0 or $m.mixRows > $head.pageSize or
+        $m.mixRows * $m.rowLength > $head.pageSize) {
         fail(io.sprintf("%d rows on a mix page do not fit in it", $m.mixRows));
     }
     for (def f in 0..3) {

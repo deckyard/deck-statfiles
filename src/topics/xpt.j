@@ -115,7 +115,8 @@ func looksLikeXpt(data as bytes) {
  * @throws {Error} kind `"statfiles"` for a malformed file or one that does
  *   not hold exactly one member, `"limit"` over `Options.maxCells`
  * @example
- *   def ds as statfiles.Dataset init statfiles.readXpt(fs.readBytes("dm.xpt"), statfiles.options());
+ *   def ds as statfiles.Dataset init
+ *       statfiles.readXpt(fs.readBytes("dm.xpt"), statfiles.options());
  */
 export func readXpt(data as bytes, opts as Options) as Dataset {
     def charset as string init xptCharset($opts);
@@ -646,7 +647,8 @@ func xptRows(data as bytes, m as XptMember, end as int, declared as int) {
         fail("the padding after the data of member " + $m.name + " is not blank");
     }
     def rows as int init $most;
-    while ($rows > $least and xptBlank($data, $m.dataStart + ($rows - 1) * $rowLength, $rowLength)) {
+    while ($rows > $least and
+        xptBlank($data, $m.dataStart + ($rows - 1) * $rowLength, $rowLength)) {
         $rows = $rows - 1;
     }
     return $rows;

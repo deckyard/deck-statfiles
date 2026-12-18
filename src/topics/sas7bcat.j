@@ -69,7 +69,8 @@ def const SAS7C_SIGN as int init -9223372036854775807 - 1;
  * @throws {Error} kind `"statfiles"` for a malformed catalog, `"limit"`
  *   over `Options.maxBytes` or `Options.maxCells`
  * @example
- *   def formats as map of string to map of string to string init statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options());
+ *   def formats as map of string to map of string to string init
+ *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options());
  */
 export func readSas7bcat(
     data as bytes,
@@ -504,7 +505,8 @@ export func sasFormatName(format as string) as string {
  *   `readSas7bcat`
  * @return {Dataset} the data set with `valueLabels` filled in
  * @example
- *   $ds = statfiles.withSasLabels($ds, statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options()));
+ *   $ds = statfiles.withSasLabels($ds,
+ *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options()));
  *   io.printf("%s\n", statfiles.labelOf($ds, "sex", 0));
  */
 export func withSasLabels(

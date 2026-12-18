@@ -401,7 +401,8 @@ func savDictionary(data as bytes) {
                 def size as int init binary.readInt($o, $data, $pos + 4, 4);
                 def count as int init binary.readInt($o, $data, $pos + 8, 4);
                 $pos = $pos + 12;
-                if ($size < 0 or $count < 0 or $count > 0 and $size > (len($data) - $pos) / $count) {
+                if ($size < 0 or $count < 0 or
+                    $count > 0 and $size > (len($data) - $pos) / $count) {
                     fail(io.sprintf("the extension record %d ends past the file", $sub));
                 }
                 def total as int init $size * $count;
@@ -1217,9 +1218,8 @@ export func readSav(data as bytes, opts as Options) as Dataset {
                     if ($x == $sm) {
                         $miss[] = MISSING_SYSTEM;
                         $hits[] = $row;
-                    } elseif ($hasRange[$i] and $x >= $lo and $x <= $hi or lists.contains(
-                        $user,
-                        $x)) {
+                    } elseif ($hasRange[$i] and $x >= $lo and $x <= $hi or
+                        lists.contains($user, $x)) {
                         $miss[] = MISSING_USER;
                     } else {
                         $miss[] = "";

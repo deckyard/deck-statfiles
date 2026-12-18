@@ -132,7 +132,8 @@ func dtaOldRelease(r as int) {
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over a cap
  * @example
- *   def ds as statfiles.Dataset init statfiles.readDta(fs.readBytes("auto.dta"), statfiles.options());
+ *   def ds as statfiles.Dataset init
+ *       statfiles.readDta(fs.readBytes("auto.dta"), statfiles.options());
  */
 export func readDta(data as bytes, opts as Options) as Dataset {
     if (binary.startsWith($data, encoding.encode("utf-8", DTA_TAGGED))) {
@@ -1145,7 +1146,8 @@ func dtaStrings(data as bytes, head as DtaHead, at as int, record as int, width 
         }
     } catch (e) {
         fail(io.sprintf(
-            "text that is not valid %s near offset %d (set Options.encoding if the file is in another character set)",
+            "text that is not valid %s near offset %d (set Options.encoding if the file is in " +
+                "another character set)",
             $cs,
             $o));
     }
