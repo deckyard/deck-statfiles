@@ -16,8 +16,8 @@ io.printf("mean income %f\n", stats.mean(statfiles.present($ds, "income")));
 ```
 
 `read` tells the formats apart by their first bytes (`$FL2`, `$FL3`, or
-`SPSSPORT` after the portable header). `statfiles.readSav(data, opts)` and
-`statfiles.readPor(data, opts)` read one format directly; `readSav` takes
+`SPSSPORT` after the portable header). `statfiles.readSav(data, opts?)` and
+`statfiles.readPor(data, opts?)` read one format directly; `readSav` takes
 both `.sav` and `.zsav`.
 
 ## What maps to what
@@ -111,7 +111,7 @@ def opts as statfiles.Options init statfiles.options();
 $opts.maxCells = 1000000;
 $opts.encoding = "windows-1252";
 try {
-    def ds as statfiles.Dataset init statfiles.readWith($data, $opts);
+    def ds as statfiles.Dataset init statfiles.read($data, $opts);
 } catch (e) {
     io.printf("%s: %s\n", $e.kind, $e.message);
 }

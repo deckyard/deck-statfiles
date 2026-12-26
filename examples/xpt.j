@@ -1,7 +1,7 @@
 #!/usr/bin/env -S jennifer run
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * xpt example - list every member of a SAS XPORT file with its variables
@@ -64,7 +64,7 @@ if (len(os.ARGS) > 1) {
     $data = encoding.fromText("base64", strings.join(SAMPLE, ""));
 }
 
-for (def ds in statfiles.readXptMembers($data, statfiles.options())) {
+for (def ds in statfiles.readXptMembers($data)) {
     io.printf(
         "member %s (%s), XPORT version %s, %d rows\n",
         $ds.name,

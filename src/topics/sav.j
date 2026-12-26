@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the sav topic: SPSS .sav and .zsav. Spliced into statfiles.j via include.
 #
@@ -256,7 +256,6 @@ func savDictionary(data as bytes) {
             fail("a header of an unknown byte order");
         }
     }
-    def nominal as int init binary.readInt($o, $data, 68, 4);
     def compression as int init binary.readInt($o, $data, 72, 4);
     if ($zsav and $compression != 2 or not $zsav and $compression != 0 and $compression != 1) {
         fail(io.sprintf("the compression code %d", $compression));
@@ -460,9 +459,8 @@ func savDictionary(data as bytes) {
     if (len($d.raws) == 0) {
         fail("a file without variables");
     }
-    if ($nominal != -1 and $nominal != $d.slots) {
-        fail(io.sprintf("a case size of %d slots for %d variable records", $nominal, $d.slots));
-    }
+    # the header's nominal case size (offset 68) is not compared: writers put
+    # 0 or -1 there, and SPSS leaves out strings beyond their first 255 bytes
     $d.dataStart = $pos;
     return $d;
 }
@@ -887,14 +885,14 @@ func savUnzip(data as bytes, d as SavDict, opts as Options) {
         def at as int init $entries[3 * $k];
         def size as int init $entries[3 * $k + 2];
         def out as bytes;
-        # what is left of the budget; never 0, which unpackWith reads as its
+        # what is left of the budget; never 0, which unpack reads as its
         # default cap
         def left as int init $opts.maxBytes - $used;
         if ($left < 1) {
             $left = 1;
         }
         try {
-            $out = compress.unpackWith(
+            $out = compress.unpack(
                 "zlib",
                 $data[$at..$at + $entries[3 * $k + 1]],
                 compress.UnpackOptions{maxBytes: $left});
@@ -917,11 +915,11 @@ func savUnzip(data as bytes, d as SavDict, opts as Options) {
  * Read a SPSS .sav and .zsav file.
  *
  * @param data {bytes} the file
- * @param opts {Options} how to read it
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over a cap
  */
-export func readSav(data as bytes, opts as Options) as Dataset {
+export func readSav(data as bytes, opts? as Options) as Dataset {
     checkSize($opts, 0, 0);
     def d as SavDict init savDictionary($data);
     def cs as string init savCharset($d, $opts);
@@ -1065,6 +1063,7 @@ export func readSav(data as bytes, opts as Options) as Dataset {
             $textual = $isText;
             $targets[] = $rawVar[$ri];
         }
+        def labels as map of string to string init {};
         for (def k in 0..len($set.values)) {
             def key as string;
             if ($textual) {
@@ -1072,11 +1071,9 @@ export func readSav(data as bytes, opts as Options) as Dataset {
             } else {
                 $key = valueKey(savFloat($set.values[$k], $d.order, 0, "a value label"));
             }
-            def lab as string init decodeText($set.labels[$k], $cs);
-            for (def vi in $targets) {
-                $vars[$vi].valueLabels[$key] = $lab;
-            }
+            $labels[$key] = decodeText($set.labels[$k], $cs);
         }
+        $vars = labelVariables($vars, $targets, $labels);
     }
 
     # long string value labels (7.21)

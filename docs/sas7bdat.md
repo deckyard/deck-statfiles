@@ -21,7 +21,7 @@ Stat/Transfer.
 ```jennifer
 import "@deckyard/statfiles/" as statfiles;
 
-def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"), statfiles.options());
+def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"));
 io.printf("%s: %d rows, written by SAS %s\n", $ds.name, $ds.rowCount, $ds.version);
 ```
 
@@ -104,15 +104,14 @@ Names, labels and formats are decoded the same way.
 
 SAS keeps value labels apart from the data, in a format catalog written
 by `PROC FORMAT` (`formats.sas7bcat`). A variable names its format in
-`Variable.format`. `statfiles.readSas7bcat(data, opts)` reads every value
+`Variable.format`. `statfiles.readSas7bcat(data, opts?)` reads every value
 format of a catalog; `statfiles.withSasLabels(ds, catalog)` gives each
 variable the labels of its format:
 
 ```jennifer
-def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("survey.sas7bdat"), statfiles.options());
+def ds as statfiles.Dataset init statfiles.readSas7bdat(fs.readBytes("survey.sas7bdat"));
 def formats as map of string to map of string to string init statfiles.readSas7bcat(
-    fs.readBytes("formats.sas7bcat"),
-    statfiles.options());
+    fs.readBytes("formats.sas7bcat"));
 $ds = statfiles.withSasLabels($ds, $formats);
 io.printf("%s\n", statfiles.labelOf($ds, "sex", 0));   # "Female"
 ```
@@ -176,7 +175,7 @@ ReadStat refuses) are read and stepped over.
 
 ```jennifer
 try {
-    def ds as statfiles.Dataset init statfiles.readSas7bdat($data, statfiles.options());
+    def ds as statfiles.Dataset init statfiles.readSas7bdat($data);
 } catch (e) {
     io.printf("%s: %s\n", $e.kind, $e.message);
 }

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the xpt topic: SAS XPORT .xpt, versions 5 and 8 (SAS TS-140
 # and the "Record Layout for a SAS Version 8 or 9 Data Set in SAS Transport
@@ -109,16 +109,16 @@ func looksLikeXpt(data as bytes) {
  * file states its row count.
  *
  * @param data {bytes} the file
- * @param opts {Options} how to read it
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {Dataset} its contents; `name` and `label` are the member's,
  *   `format` is `xpt`, `version` `5` or `8`
  * @throws {Error} kind `"statfiles"` for a malformed file or one that does
  *   not hold exactly one member, `"limit"` over `Options.maxCells`
  * @example
  *   def ds as statfiles.Dataset init
- *       statfiles.readXpt(fs.readBytes("dm.xpt"), statfiles.options());
+ *       statfiles.readXpt(fs.readBytes("dm.xpt"));
  */
-export func readXpt(data as bytes, opts as Options) as Dataset {
+export func readXpt(data as bytes, opts? as Options) as Dataset {
     def charset as string init xptCharset($opts);
     def members as list of XptMember init xptScan($data, $charset);
     if (len($members) == 0) {
@@ -143,16 +143,16 @@ export func readXpt(data as bytes, opts as Options) as Dataset {
  * `Options.maxCells` caps the cells of all members together.
  *
  * @param data {bytes} the file
- * @param opts {Options} how to read it
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {list of Dataset} one per member, as `readXpt` describes it
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over
  *   `Options.maxCells`
  * @example
- *   for (def ds in statfiles.readXptMembers(fs.readBytes("lib.xpt"), statfiles.options())) {
+ *   for (def ds in statfiles.readXptMembers(fs.readBytes("lib.xpt"))) {
  *       io.printf("%s: %d rows\n", $ds.name, $ds.rowCount);
  *   }
  */
-export func readXptMembers(data as bytes, opts as Options) as list of Dataset {
+export func readXptMembers(data as bytes, opts? as Options) as list of Dataset {
     def charset as string init xptCharset($opts);
     def members as list of XptMember init xptScan($data, $charset);
     def used as int init 0;
@@ -477,7 +477,10 @@ func xptNamestr(data as bytes, at as int, v8 as bool, charset as string) {
     }
     def numeric as bool init $ntype == 1;
     if ($ntype != 1 and $ntype != 2) {
-        fail(io.sprintf("variable %s has type %d, not 1 (numeric) or 2 (character)", $name, $ntype));
+        fail(io.sprintf(
+            "variable %s has type %d, not 1 (numeric) or 2 (character)",
+            $name,
+            $ntype));
     }
     if ($numeric and ($width < 2 or $width > 8)) {
         fail(io.sprintf("numeric variable %s is %d bytes long, not 2 to 8", $name, $width));

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the sas7bcat topic: the value labels of SAS format catalogs
 # (.sas7bcat), as ReadStat reads them, and attaching them to a data set.
@@ -63,18 +63,18 @@ def const SAS7C_SIGN as int init -9223372036854775807 - 1;
  * sessions often declare no character set: set `Options.encoding`.
  *
  * @param data {bytes} the catalog
- * @param opts {Options} how to read it
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {map of string to map of string to string} format name to value
  *   to label
  * @throws {Error} kind `"statfiles"` for a malformed catalog, `"limit"`
  *   over `Options.maxBytes` or `Options.maxCells`
  * @example
  *   def formats as map of string to map of string to string init
- *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options());
+ *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"));
  */
 export func readSas7bcat(
     data as bytes,
-    opts as Options) as map of string to map of string to string {
+    opts? as Options) as map of string to map of string to string {
     if (looksLikeSas7bdat($data)) {
         fail("a SAS data set, not a format catalog: readSas7bdat reads it");
     }
@@ -506,7 +506,7 @@ export func sasFormatName(format as string) as string {
  * @return {Dataset} the data set with `valueLabels` filled in
  * @example
  *   $ds = statfiles.withSasLabels($ds,
- *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat"), statfiles.options()));
+ *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat")));
  *   io.printf("%s\n", statfiles.labelOf($ds, "sex", 0));
  */
 export func withSasLabels(

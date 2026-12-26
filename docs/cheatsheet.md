@@ -33,22 +33,22 @@ name exactly as stored; a `row` counts from 0.
 
 | Function | Returns | Does |
 |---|---|---|
-| `read(data)` | `Dataset` | detect the format and read it with the default options |
-| `readWith(data, opts)` | `Dataset` | the same with `Options` |
+| `read(data, opts?)` | `Dataset` | detect the format and read it |
+| `readWith(data, opts)` | `Dataset` | the old name of `read`, deprecated |
 | `options()` | `Options` | the defaults: the file's own encoding, `DEFAULT_MAX_CELLS`, `DEFAULT_MAX_BYTES` |
 | `detect(data)` | `string` | `dta`, `sav`, `zsav`, `por`, `xpt`, `sas7bdat`, `sas7bcat` (a catalog, which `read` refuses), or `""` for none of them |
-| `readDta(data, opts)` | `Dataset` | Stata™ `.dta`, formats 104 to 119, either byte order |
-| `readSav(data, opts)` | `Dataset` | SPSS `.sav` (uncompressed or bytecode compressed, either byte order) or `.zsav` |
-| `readPor(data, opts)` | `Dataset` | SPSS portable `.por`, through its translation table |
-| `readXpt(data, opts)` | `Dataset` | SAS™ XPORT `.xpt`, version 5 or 8, of one member; several members are an error |
-| `readXptMembers(data, opts)` | `list of Dataset` | every member of an XPORT file; `maxCells` caps them together |
-| `readSas7bdat(data, opts)` | `Dataset` | SAS `.sas7bdat`: 32- or 64-bit, either byte order, uncompressed, RLE or RDC; deleted rows left out |
+| `readDta(data, opts?)` | `Dataset` | Stata™ `.dta`, formats 104 to 119, either byte order |
+| `readSav(data, opts?)` | `Dataset` | SPSS `.sav` (uncompressed or bytecode compressed, either byte order) or `.zsav` |
+| `readPor(data, opts?)` | `Dataset` | SPSS portable `.por`, through its translation table |
+| `readXpt(data, opts?)` | `Dataset` | SAS™ XPORT `.xpt`, version 5 or 8, of one member; several members are an error |
+| `readXptMembers(data, opts?)` | `list of Dataset` | every member of an XPORT file; `maxCells` caps them together |
+| `readSas7bdat(data, opts?)` | `Dataset` | SAS `.sas7bdat`: 32- or 64-bit, either byte order, uncompressed, RLE or RDC; deleted rows left out |
 
 ## SAS value labels
 
 | Function | Returns | Does |
 |---|---|---|
-| `readSas7bcat(data, opts)` | `map of string to map of string to string` | the value labels of a SAS format catalog (`.sas7bcat`): format name (`GENDER`, `$GENDER`) to value to label; a format with no single-value label is left out |
+| `readSas7bcat(data, opts?)` | `map of string to map of string to string` | the value labels of a SAS format catalog (`.sas7bcat`): format name (`GENDER`, `$GENDER`) to value to label; a format with no single-value label is left out |
 | `withSasLabels(ds, catalog)` | `Dataset` | `ds` with each variable's `valueLabels` from the catalog format its `format` names |
 | `sasFormatName(format)` | `string` | a display format's catalog name: `$GENDER6.` is `$GENDER`, `8.2` is `""` |
 

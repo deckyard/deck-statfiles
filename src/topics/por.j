@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the por topic: SPSS portable .por. Spliced into statfiles.j via include.
 #
@@ -940,11 +940,11 @@ func porLast(s as bytes, c as PorCursor) {
  * Read a SPSS portable .por file.
  *
  * @param data {bytes} the file
- * @param opts {Options} how to read it
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for a malformed file, `"limit"` over a cap
  */
-export func readPor(data as bytes, opts as Options) as Dataset {
+export func readPor(data as bytes, opts? as Options) as Dataset {
     checkSize($opts, 0, 0);
     def s as bytes init porStream($data);
     need($s, 0, POR_RECORDS_AT, "the header");
@@ -1096,6 +1096,7 @@ export func readPor(data as bytes, opts as Options) as Dataset {
                         fail("value labels shared by numeric and string variables");
                     }
                 }
+                def labels as map of string to string init {};
                 $c = porInt($s, $c, "value-label count");
                 for (def k in 0..math.floor($c.num)) {
                     def key as string;
@@ -1107,11 +1108,9 @@ export func readPor(data as bytes, opts as Options) as Dataset {
                         $key = valueKey($c.num);
                     }
                     $c = porString($s, $c);
-                    def lab as string init decodeText(porLast($s, $c), $cs);
-                    for (def vi in $targets) {
-                        $vars[$vi].valueLabels[$key] = $lab;
-                    }
+                    $labels[$key] = decodeText(porLast($s, $c), $cs);
                 }
+                $vars = labelVariables($vars, $targets, $labels);
             }
             when 69 {
                 $c = porInt($s, $c, "document line count");

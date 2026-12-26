@@ -17,7 +17,7 @@ their own page, [SAS data sets and format catalogs](sas7bdat.md).
 ```jennifer
 import "@deckyard/statfiles/" as statfiles;
 
-def ds as statfiles.Dataset init statfiles.readXpt(fs.readBytes("dm.xpt"), statfiles.options());
+def ds as statfiles.Dataset init statfiles.readXpt(fs.readBytes("dm.xpt"));
 io.printf("%s: %d rows\n", $ds.name, $ds.rowCount);
 ```
 
@@ -29,10 +29,10 @@ file. `Dataset.format` is `xpt` and `Dataset.version` is `5` or `8`.
 A transport file is a library that can hold several data sets, its
 members. `readXpt` returns the only member and throws kind `"statfiles"`
 for a file of several (the message names them) or of none.
-`statfiles.readXptMembers(data, opts)` returns every member in file order:
+`statfiles.readXptMembers(data, opts?)` returns every member in file order:
 
 ```jennifer
-for (def ds in statfiles.readXptMembers(fs.readBytes("lib.xpt"), statfiles.options())) {
+for (def ds in statfiles.readXptMembers(fs.readBytes("lib.xpt"))) {
     io.printf("%s (%s): %d rows\n", $ds.name, $ds.label, $ds.rowCount);
 }
 ```
@@ -134,7 +134,7 @@ error.
 
 ```jennifer
 try {
-    def all as list of statfiles.Dataset init statfiles.readXptMembers(fs.readBytes("lib.xpt"), statfiles.options());
+    def all as list of statfiles.Dataset init statfiles.readXptMembers(fs.readBytes("lib.xpt"));
 } catch (e) {
     io.printf("%s: %s\n", $e.kind, $e.message);
 }

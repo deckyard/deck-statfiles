@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - white-box tests for the sav topic. Spliced into
 # statfiles_test.j via include. Every expected value was checked against
@@ -215,11 +215,39 @@ func testSavUnknownCaseCount() {
 func testSavEncodingOption() {
     def opts as Options init options();
     $opts.encoding = "windows-1252";
-    def ds as Dataset init readWith(savFixture(SAV_READSTAT_PLAIN), $opts);
+    def ds as Dataset init read(savFixture(SAV_READSTAT_PLAIN), $opts);
     testing.assertEqual($ds.encoding, "windows-1252");
     testing.assertEqual($ds.texts[3][2], "GrÃ¼ÃŸe");
     $opts.encoding = "no-such-charset";
     testing.assertEqual(savKind(savFixture(SAV_READSTAT_PLAIN), $opts), "statfiles");
+}
+
+func testSavNominalCaseSizeIsNotTrusted() {
+    # offset 68; SPSS leaves long strings out of it, other writers put 0
+    for (def nominal in [0, 1]) {
+        def data as bytes init savFixture(SAV_READSTAT_PLAIN);
+        $data[68] = $nominal;
+        testing.assertEqual(
+            readSav($data, options()).texts,
+            readSav(savFixture(SAV_READSTAT_PLAIN), options()).texts);
+    }
+}
+
+func testSavLabelsForManyVariablesReadInTime() {
+    # one variable named 10,000 times for 2,000 labels, in 72 KB
+    def header as string init "24464c32" + strings.replicate("20", 60) + "02000000" + "01000000" +
+        strings.replicate("00", 12) + "0000000000005940" + strings.replicate("20", 84);
+    def variable as string init "02000000" + strings.replicate("00", 12) +
+        strings.replicate("00080500", 2) + "5620202020202020";
+    def labels as string init "03000000" + "d0070000" +
+        strings.replicate("0000000000000000" + "0161202020202020", 2000);
+    def names as string init "04000000" + "10270000" + strings.replicate("01000000", 10000);
+    def data as bytes init encoding.fromText(
+        "hex",
+        $header + $variable + $labels + $names + "e7030000" + "00000000");
+    def start as time.Time init time.now();
+    testing.assertEqual(readSav($data, options()).variables[0].valueLabels, {"0": "a"});
+    testing.assertTrue(time.milliseconds(time.sub(time.now(), $start)) < 5000);
 }
 
 func testSavDetectAndRead() {

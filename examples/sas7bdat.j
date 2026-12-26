@@ -1,7 +1,7 @@
 #!/usr/bin/env -S jennifer run
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * sas7bdat example - read a SAS data set, attach the value labels of a
@@ -90,9 +90,9 @@ if (len(os.ARGS) > 1) {
     $formats = sample(SAMPLE_FORMATS);
 }
 
-def ds as statfiles.Dataset init statfiles.readSas7bdat($data, statfiles.options());
+def ds as statfiles.Dataset init statfiles.readSas7bdat($data);
 if (len($formats) > 0) {
-    $ds = statfiles.withSasLabels($ds, statfiles.readSas7bcat($formats, statfiles.options()));
+    $ds = statfiles.withSasLabels($ds, statfiles.readSas7bcat($formats));
 }
 io.printf("data set %s, SAS %s, %s, %d rows\n", $ds.name, $ds.version, $ds.encoding, $ds.rowCount);
 if ($ds.label != "") {

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the sas7bdat topic: SAS data sets (.sas7bdat). SAS does not
 # document the format; this follows the reverse engineering of ReadStat
@@ -351,8 +351,8 @@ func looksLikeSas7bcat(data as bytes) {
  * separate catalog: `readSas7bcat` and `withSasLabels` attach them.
  *
  * @param data {bytes} the file
- * @param opts {Options} how to read it; `maxBytes` caps the unpacked rows
- *   of a compressed file
+ * @param opts? {Options} how to read it; left out, the defaults. `maxBytes` caps
+ *   the unpacked rows of a compressed file
  * @return {Dataset} its contents; `format` is `sas7bdat`, `version` the
  *   SAS release that wrote it (such as `9.0401M5`), `name` the data set's
  *   name
@@ -360,9 +360,9 @@ func looksLikeSas7bcat(data as bytes) {
  *   `Options.maxCells` or `Options.maxBytes`
  * @example
  *   def ds as statfiles.Dataset init
- *       statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"), statfiles.options());
+ *       statfiles.readSas7bdat(fs.readBytes("cars.sas7bdat"));
  */
-export func readSas7bdat(data as bytes, opts as Options) as Dataset {
+export func readSas7bdat(data as bytes, opts? as Options) as Dataset {
     if (looksLikeSas7bcat($data)) {
         fail("a SAS format catalog, not a data set: readSas7bcat reads it");
     }
@@ -1062,7 +1062,10 @@ func sas7Rows(
                         continue;
                     }
                     if ($size != $rl) {
-                        fail(io.sprintf("a row subheader of %d bytes, the rows are %d", $size, $rl));
+                        fail(io.sprintf(
+                            "a row subheader of %d bytes, the rows are %d",
+                            $size,
+                            $rl));
                     }
                     $row = $data[$pages.ptrOffsets[$i]..$pages.ptrOffsets[$i] + $size];
                 } elseif ($comp == SAS7_COMP_ROW) {

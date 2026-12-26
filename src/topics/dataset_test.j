@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - white-box tests for the dataset topic. Spliced into
 # statfiles_test.j via include.
@@ -237,4 +237,57 @@ func testCheckSize() {
         testing.assertEqual($e.kind, ERROR_KIND);
         testing.assertEqual($e.message, "maxCells and maxBytes are at least 1");
     }
+}
+
+func testReadTakesOptionsOrTheDefaults() {
+    def data as bytes init savFixture(SAV_READSTAT_PLAIN);
+    testing.assertEqual(Options{}, options());
+    testing.assertEqual(read($data), read($data, options()));
+    testing.assertEqual(readWith($data, options()), read($data));
+    testing.assertThrowsArgs("read", [$data, Options{maxCells: 1}], "limit");
+    testing.assertThrowsArgs("read", [$data, Options{maxCells: 0}], "statfiles");
+}
+
+func testLabelsOfOneRecordReachItsVariables() {
+    def v as Variable init Variable{
+        name: "a",
+        label: "",
+        type: "numeric",
+        storage: "numeric",
+        width: 8,
+        format: "",
+        valueLabels: {},
+        missingValues: [],
+        missingRange: []
+    };
+    def vars as list of Variable init [$v, $v, $v];
+    $vars[1].valueLabels = {"1": "old", "2": "two"};
+    $vars = labelVariables($vars, [0, 1, 0], {"1": "one"});
+    testing.assertEqual($vars[0].valueLabels, {"1": "one"});
+    testing.assertEqual($vars[1].valueLabels, {"1": "one", "2": "two"});
+    testing.assertEqual($vars[2].valueLabels, {});
+}
+
+func testEveryReaderTakesOptionsOrTheDefaults() {
+    def one as Options init Options{maxCells: 1};
+    def dta as bytes init dtaSample(DTA_PY118_BASE64);
+    testing.assertEqual(readDta($dta), readDta($dta, options()));
+    testing.assertThrowsArgs("readDta", [$dta, $one], "limit");
+    def sav as bytes init savFixture(SAV_READSTAT_PLAIN);
+    testing.assertEqual(readSav($sav), readSav($sav, options()));
+    testing.assertThrowsArgs("readSav", [$sav, $one], "limit");
+    def por as bytes init porFixture(POR_READSTAT);
+    testing.assertEqual(readPor($por), readPor($por, options()));
+    testing.assertThrowsArgs("readPor", [$por, $one], "limit");
+    def xpt as bytes init xptFixture(XPT_V5_BASIC);
+    testing.assertEqual(readXpt($xpt), readXpt($xpt, options()));
+    testing.assertThrowsArgs("readXpt", [$xpt, $one], "limit");
+    testing.assertEqual(readXptMembers($xpt), readXptMembers($xpt, options()));
+    testing.assertThrowsArgs("readXptMembers", [$xpt, $one], "limit");
+    def sas as bytes init sas7Fixture(SAS7_FILE_HADLEY);
+    testing.assertEqual(readSas7bdat($sas), readSas7bdat($sas, options()));
+    testing.assertThrowsArgs("readSas7bdat", [$sas, $one], "limit");
+    def catalog as bytes init sas7Fixture(SAS7_CATALOG_HADLEY);
+    testing.assertEqual(readSas7bcat($catalog), readSas7bcat($catalog, options()));
+    testing.assertThrowsArgs("readSas7bcat", [$catalog, $one], "limit");
 }

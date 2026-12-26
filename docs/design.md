@@ -31,7 +31,7 @@ Out of scope:
 
 ## Decisions
 
-- **One result type, stored by column.** `read` and `readWith` return a
+- **One result type, stored by column.** `read` returns a
   `Dataset`: per variable its name, label, type, storage, `width`, display
   format, value labels and declared missing values, and its cells in
   `numbers`, `texts` and `missing`, one list per variable. Rows of structs
@@ -45,6 +45,10 @@ Out of scope:
 - **Strict reading.** Malformed or truncated input is an error, never
   patched. A byte the file's character set lacks is an error too, rather
   than a replacement character.
+- **The nominal case size of a `.sav` is not checked.** The PSPP manual calls
+  the header field unsafe to rely on: some writers put 0 or -1 there, and long
+  strings do not count beyond their first 255 bytes. The variable records give
+  the case size.
 - **Encodings.** `Options.encoding` wins; otherwise the file's own
   declaration; otherwise windows-1252 for Stata before 118, SAS and SPSS
   without a code page, and UTF-8 for the rest. A SAS character set the
@@ -104,7 +108,7 @@ deck reads no server and has no error struct.
 
 ## Testing and validation
 
-- About 107 tests over base64 fixtures in `src/topics/fixtures/`, so the
+- About 110 tests over base64 fixtures in `src/topics/fixtures/`, so the
   overlays run from a bare copy of `src/`. Fixtures were written by
   pyreadstat 1.3.8, pandas, PSPP 2.0.1 and hand-made writers, plus
   third-party samples from pandas, parso, ReadStat, pyreadstat and haven
@@ -139,8 +143,9 @@ time.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.29.0`, the default binary only, for `decimal.divRound` (the
-  `.por` reader's scaled division); it also covers the UTF-8 codecs of
+- Floor `>=0.31.0`, the default binary only, for the readers' optional
+  `Options` and its field defaults; it also covers `decimal.divRound` (the
+  `.por` reader's scaled division), the UTF-8 codecs of
   `encoding.encode` / `decode`, `strings.replicate` and
   `testing.assertThrowsArgs`.
 - The `binary` number readers, bulk reads (`binary.readFloats`,

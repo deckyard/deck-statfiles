@@ -4,7 +4,7 @@
 # Stata .dta
 
 `readDta` reads Stata™ datasets of every released format from 104 to 119 (Stata 15 and later, more than 32,767 variables), in either byte
-order. `read` and `readWith` detect the format and call it for you.
+order. `read` detects the format and calls it for you.
 
 ```jennifer
 import "@deckyard/statfiles/" as statfiles;
@@ -14,7 +14,7 @@ io.printf("format %s, %d rows\n", $ds.version, $ds.rowCount);
 io.printf("mean price %v\n", stats.mean(statfiles.present($ds, "price")));
 ```
 
-`statfiles.readDta(data, statfiles.options())` does the same without the
+`statfiles.readDta(data, opts?)` does the same without the
 detection. A file that is not a `.dta` throws there.
 
 ## Formats
@@ -91,7 +91,7 @@ reports the one used:
 ```jennifer
 def opts as statfiles.Options init statfiles.options();
 $opts.encoding = "iso-8859-1";
-def ds as statfiles.Dataset init statfiles.readWith(fs.readBytes("old.dta"), $opts);
+def ds as statfiles.Dataset init statfiles.read(fs.readBytes("old.dta"), $opts);
 ```
 
 Text that is not valid in the character set (a UTF-8 file read as ASCII, a

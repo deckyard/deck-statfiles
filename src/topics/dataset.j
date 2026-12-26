@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - the dataset topic: the result types, options, format detection
 # and dispatch, the cell and column accessors, CSV output, and the helpers
@@ -117,9 +117,9 @@ export def struct Dataset {
  *   beyond
  */
 export def struct Options {
-    encoding as string,
-    maxCells as int,
-    maxBytes as int
+    encoding as string init "",
+    maxCells as int init DEFAULT_MAX_CELLS,
+    maxBytes as int init DEFAULT_MAX_BYTES
 };
 
 /**
@@ -129,7 +129,7 @@ export def struct Options {
  * @return {Options} the options
  */
 export func options() as Options {
-    return Options{encoding: "", maxCells: DEFAULT_MAX_CELLS, maxBytes: DEFAULT_MAX_BYTES};
+    return Options{};
 }
 
 /**
@@ -301,6 +301,38 @@ export func valueKey(x as float) as string {
 }
 
 /**
+ * Give variables the labels of one value-label record. Variables without
+ * labels share the map instead of filling a copy each, and one the record
+ * names again is done already: a small file may name many variables for many
+ * labels.
+ *
+ * @param vars {list of Variable} the variables
+ * @param targets {list of int} the indexes of those the record names
+ * @param labels {map of string to string} its labels by value key
+ * @return {list of Variable} the variables with the labels added
+ */
+func labelVariables(
+    vars as list of Variable,
+    targets as list of int,
+    labels as map of string to string) {
+    def done as map of int to bool init {};
+    for (def vi in $targets) {
+        if (maps.has($done, $vi)) {
+            continue;
+        }
+        $done[$vi] = true;
+        if (len($vars[$vi].valueLabels) == 0) {
+            $vars[$vi].valueLabels = $labels;
+            continue;
+        }
+        for (def key in maps.keys($labels)) {
+            $vars[$vi].valueLabels[$key] = $labels[$key];
+        }
+    }
+    return $vars;
+}
+
+/**
  * The format of a file, from its first bytes.
  *
  * @param data {bytes} the file, or at least its first 512 bytes
@@ -334,29 +366,17 @@ export func detect(data as bytes) as string {
 }
 
 /**
- * Read a data file of any supported format with the default options.
+ * Read a data file of any supported format.
  *
  * @param data {bytes} the file
+ * @param opts? {Options} how to read it; left out, the defaults
  * @return {Dataset} its contents
  * @throws {Error} kind `"statfiles"` for an unknown format or a malformed
  *   file, `"limit"` over a cap
  * @example
  *   def ds as statfiles.Dataset init statfiles.read(fs.readBytes("trial.dta"));
  */
-export func read(data as bytes) as Dataset {
-    return readWith($data, options());
-}
-
-/**
- * Read a data file of any supported format.
- *
- * @param data {bytes} the file
- * @param opts {Options} how to read it
- * @return {Dataset} its contents
- * @throws {Error} kind `"statfiles"` for an unknown format or a malformed
- *   file, `"limit"` over a cap
- */
-export func readWith(data as bytes, opts as Options) as Dataset {
+export func read(data as bytes, opts? as Options) as Dataset {
     def f as string init detect($data);
     if ($f == "dta") {
         return readDta($data, $opts);
@@ -377,6 +397,19 @@ export func readWith(data as bytes, opts as Options) as Dataset {
         fail("a SAS format catalog, not a data set: readSas7bcat reads it");
     }
     fail("not a Stata, SPSS or SAS file");
+}
+
+/**
+ * Read a data file of any supported format.
+ *
+ * @param data {bytes} the file
+ * @param opts {Options} how to read it
+ * @return {Dataset} its contents
+ * @throws {Error} as `read`
+ * @deprecated use `statfiles.read`
+ */
+export func readWith(data as bytes, opts as Options) as Dataset {
+    return read($data, $opts);
 }
 
 /**

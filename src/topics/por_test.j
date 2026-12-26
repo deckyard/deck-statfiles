@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # statfiles - white-box tests for the por topic. Spliced into
 # statfiles_test.j via include. The values were checked against
@@ -72,7 +72,18 @@ func testPorNumbers() {
     testing.assertTrue(porParse("*.").sysmis);
     testing.assertEqual(porParse("*.").pos, 2);
     testing.assertEqual(porParse("1.F/").pos, 4);
-    for (def bad in ["1.F", "/", "-/", "*/", "1+/", "U/", "1..2/", "1+ZZ/", "1+TTTT/", "1+11111/"]) {
+    for (def bad in [
+        "1.F",
+        "/",
+        "-/",
+        "*/",
+        "1+/",
+        "U/",
+        "1..2/",
+        "1+ZZ/",
+        "1+TTTT/",
+        "1+11111/"
+    ]) {
         testing.assertEqual(porParseKind($bad), "statfiles");
     }
 }

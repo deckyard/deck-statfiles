@@ -50,5 +50,5 @@ for a `.sas7bdat` that declares none).
 ```jennifer
 def opts as statfiles.Options init statfiles.options();
 $opts.encoding = "iso-8859-2";
-def ds as statfiles.Dataset init statfiles.readWith(fs.readBytes("old.dta"), $opts);
+def ds as statfiles.Dataset init statfiles.read(fs.readBytes("old.dta"), $opts);
 ```
