@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Stata .dta
 
 `readDta` reads Stata™ datasets of every released format from 104 to 119 (Stata 15 and later, more than 32,767 variables), in either byte

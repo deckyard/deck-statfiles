@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # SAS data sets and format catalogs
 
 The deck reads SAS™'s own data sets (`.sas7bdat`) and the value labels of

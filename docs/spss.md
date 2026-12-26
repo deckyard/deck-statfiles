@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # SPSS: .sav, .zsav and .por
 
 `statfiles` reads the three SPSS™ data formats: the system file `.sav`

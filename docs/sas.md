@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # SAS XPORT files
 
 The deck reads SAS™ transport files (`.xpt`) of versions 5 and 8: the
