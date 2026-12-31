@@ -139,7 +139,7 @@ export func readDta(data as bytes, opts? as Options) as Dataset {
     if (binary.startsWith($data, encoding.encode("utf-8", DTA_TAGGED))) {
         def head as DtaHead init dtaTaggedHead($data, $opts);
         def tail as DtaTail init dtaTaggedTail($data, $head);
-        return dtaBuild($data, $head, $tail);
+        return dtaBuild($data, $head, $tail, $opts);
     }
     if (len($data) == 0) {
         fail("not a Stata .dta file: the file is empty");
@@ -148,7 +148,7 @@ export func readDta(data as bytes, opts? as Options) as Dataset {
         fail("not a Stata .dta file of a known format");
     }
     def old as DtaHead init dtaOldHead($data, $opts);
-    return dtaBuild($data, $old, DtaTail{strls: {}, labels: dtaOldLabels($data, $old)});
+    return dtaBuild($data, $old, DtaTail{strls: {}, labels: dtaOldLabels($data, $old)}, $opts);
 }
 
 /**
@@ -925,9 +925,10 @@ func dtaBlank(n as int) {
  * @param data {bytes} the file
  * @param head {DtaHead} its head
  * @param tail {DtaTail} its strLs and value labels
+ * @param opts {Options} the options; `maxCells` caps the labels attached
  * @return {Dataset} the dataset
  */
-func dtaBuild(data as bytes, head as DtaHead, tail as DtaTail) {
+func dtaBuild(data as bytes, head as DtaHead, tail as DtaTail, opts as Options) {
     def ds as Dataset init Dataset{
         format: "dta",
         version: convert.toString($head.release),
@@ -942,6 +943,7 @@ func dtaBuild(data as bytes, head as DtaHead, tail as DtaTail) {
     };
     def record as int init dtaRecord($head);
     def offset as int init $head.dataAt;
+    def attached as int init 0;
     for (def i in 0..len($head.types)) {
         def t as int init $head.types[$i];
         def v as Variable init Variable{
@@ -968,6 +970,7 @@ func dtaBuild(data as bytes, head as DtaHead, tail as DtaTail) {
             $col = dtaNumbers($data, $head, $offset, $record, $t);
             def ln as string init $head.labelNames[$i];
             if ($ln != "" and maps.has($tail.labels, $ln)) {
+                $attached = countLabels($attached, [$i], $tail.labels[$ln], $opts);
                 $v.valueLabels = $tail.labels[$ln];
             }
         }

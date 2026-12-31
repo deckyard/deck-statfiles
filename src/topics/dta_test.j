@@ -457,3 +457,23 @@ func testDtaThroughReadAndCsv() {
         toCsv($ds, true),
         "b,h,city,s\r\n-1,-300,Zürich,€uro\r\n0,0,Genève,ß\r\n100,300,Zürich,");
 }
+
+func testDtaLabelsOfManyVariablesAreCapped() {
+    def data as bytes init dtaSample(DTA_PD118_BASE64);
+    def opts as Options init Options{maxCells: 12};
+    def head as DtaHead init dtaTaggedHead($data, $opts);
+    def tail as DtaTail init dtaTaggedTail($data, $head);
+    # city names a set of two; 12 cells, so a set of 13 is over the cap
+    def labelled as string init "";
+    for (def name in $head.labelNames) {
+        if ($name != "") {
+            $labelled = $name;
+        }
+    }
+    for (def k in 0..12) {
+        $tail.labels[$labelled][convert.toString($k)] = "x";
+    }
+    testing.assertEqual(len(dtaBuild($data, $head, $tail, $opts).variables), 4);
+    $tail.labels[$labelled]["12"] = "x";
+    testing.assertThrowsArgs("dtaBuild", [$data, $head, $tail, $opts], "limit");
+}

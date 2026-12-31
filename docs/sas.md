@@ -119,7 +119,7 @@ error.
 - A file that is not XPORT, is not a whole number of 80-byte records, ends
   inside a header or a row, has a header record out of place, a NAMESTR
   length other than 140 or 136, a variable type other than 1 or 2, a number
-  stored in fewer than 2 or more than 8 bytes, a variable outside the row,
+  stored in fewer than 2 or more than 8 bytes, a variable outside the row, two variables that overlap in it,
   or padding after the data that is not blank throws kind `"statfiles"`.
   A version 5 file cut at a record boundary inside its data cannot be told
   from a shorter file; a cut that leaves part of a row is an error.

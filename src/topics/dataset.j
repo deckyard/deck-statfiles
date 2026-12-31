@@ -108,13 +108,16 @@ export def struct Dataset {
  *   the file declares; `""` takes the file's own, or the format's default
  *   (`windows-1252` for Stata before 118 and for SAS, `utf-8` otherwise; a
  *   `.por` file that is not valid UTF-8 is read as `windows-1252`)
- * @field maxCells {int} the most cells (rows times variables) read, and the
- *   most value labels `readSas7bcat` reads; kind `"limit"` beyond
+ * @field maxCells {int} the most cells (rows times variables) read, the
+ *   most value labels the variables of one file hold together (a set
+ *   counts once per variable that names it), and the most `readSas7bcat`
+ *   reads; kind `"limit"` beyond
  * @field maxBytes {int} the most bytes compressed SPSS cases unpack to,
  *   both the zlib blocks of a `.zsav` and the bytecode of a `.sav` or
  *   `.zsav` in the uncompressed layout, the rows of a compressed
- *   `.sas7bdat` unpack to, and the largest `.sas7bcat`; kind `"limit"`
- *   beyond
+ *   `.sas7bdat` unpack to, and the largest `.sas7bcat`; also the rows of
+ *   an uncompressed `.sas7bdat` and the 80-column lines of a `.por` when
+ *   they take more than the file itself; kind `"limit"` beyond
  */
 export def struct Options {
     encoding as string init "",
@@ -330,6 +333,58 @@ func labelVariables(
         }
     }
     return $vars;
+}
+
+/**
+ * Count the value labels attached to variables against `maxCells`: every
+ * variable holds its own copy of the set it names, so a small file may
+ * name many variables for many labels.
+ *
+ * @param used {int} the labels attached so far
+ * @param targets {list of int} the variables that get the set; one named
+ *   twice counts once
+ * @param labels {map of string to string} the set
+ * @param opts {Options} the options
+ * @return {int} the labels attached with these
+ * @throws {Error} kind `"limit"` over `Options.maxCells`
+ */
+func countLabels(
+    used as int,
+    targets as list of int,
+    labels as map of string to string,
+    opts as Options) {
+    def seen as map of int to bool init {};
+    for (def vi in $targets) {
+        $seen[$vi] = true;
+    }
+    def total as int init $used + len($seen) * len($labels);
+    if ($total > $opts.maxCells) {
+        failLimit(io.sprintf("the variables hold over %d value labels", $opts.maxCells));
+    }
+    return $total;
+}
+
+/**
+ * Throw when two columns of a row share bytes: a value of one would be
+ * read as part of the other.
+ *
+ * @param offsets {list of int} where each column starts in the row
+ * @param widths {list of int} the bytes each takes, 1 to 65535
+ */
+func checkDisjoint(offsets as list of int, widths as list of int) {
+    # sorted by offset, the width in the low 16 bits
+    def spans as list of int init [];
+    for (def i in 0..len($offsets)) {
+        $spans[] = $offsets[$i] * 65536 + $widths[$i];
+    }
+    def end as int init 0;
+    for (def span in lists.sort($spans)) {
+        def at as int init $span // 65536;
+        if ($at < $end) {
+            fail(io.sprintf("two columns overlap at byte %d of the row", $at));
+        }
+        $end = $at + $span % 65536;
+    }
 }
 
 /**

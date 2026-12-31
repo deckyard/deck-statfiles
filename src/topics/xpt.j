@@ -428,6 +428,7 @@ func xptMember(data as bytes, pos as int, v8 as bool, charset as string) {
                 $m.rowLength));
         }
     }
+    checkDisjoint($m.positions, $m.widths);
     $pos = xptRecordEnd($pos + $count * $size);
     need($data, $pos, XPT_RECORD, "the OBS header record");
     def next as string init xptHeaderName($data, $pos);

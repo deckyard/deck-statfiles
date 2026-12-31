@@ -503,7 +503,10 @@ export func sasFormatName(format as string) as string {
  * @param ds {Dataset} the data set, as `readSas7bdat` returns it
  * @param catalog {map of string to map of string to string} from
  *   `readSas7bcat`
+ * @param opts? {Options} left out, the defaults; `maxCells` caps the labels
+ *   attached, a format counting once per variable that names it
  * @return {Dataset} the data set with `valueLabels` filled in
+ * @throws {Error} kind `"limit"` over `Options.maxCells`
  * @example
  *   $ds = statfiles.withSasLabels($ds,
  *       statfiles.readSas7bcat(fs.readBytes("formats.sas7bcat")));
@@ -511,13 +514,17 @@ export func sasFormatName(format as string) as string {
  */
 export func withSasLabels(
     ds as Dataset,
-    catalog as map of string to map of string to string) as Dataset {
+    catalog as map of string to map of string to string,
+    opts? as Options) as Dataset {
+    checkSize($opts, 0, 0);
+    def attached as int init 0;
     for (def i in 0..len($ds.variables)) {
         def name as string init sasFormatName($ds.variables[$i].format);
         if ($name == "" or not maps.has($catalog, $name)) {
             continue;
         }
         if (strings.startsWith($name, "$") == ($ds.variables[$i].type == "string")) {
+            $attached = countLabels($attached, [$i], $catalog[$name], $opts);
             $ds.variables[$i].valueLabels = $catalog[$name];
         }
     }

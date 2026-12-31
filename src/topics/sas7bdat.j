@@ -352,7 +352,8 @@ func looksLikeSas7bcat(data as bytes) {
  *
  * @param data {bytes} the file
  * @param opts? {Options} how to read it; left out, the defaults. `maxBytes` caps
- *   the unpacked rows of a compressed file
+ *   the unpacked rows of a compressed file, and those of an uncompressed one
+ *   that take more bytes than the file
  * @return {Dataset} its contents; `format` is `sas7bdat`, `version` the
  *   SAS release that wrote it (such as `9.0401M5`), `name` the data set's
  *   name
@@ -379,6 +380,15 @@ export func readSas7bdat(data as bytes, opts? as Options) as Dataset {
     if ($compression != "" and $meta.rowLength > 0 and $live > $opts.maxBytes // $meta.rowLength) {
         failLimit(io.sprintf(
             "%d compressed rows of %d bytes unpack to over %d bytes",
+            $live,
+            $meta.rowLength,
+            $opts.maxBytes));
+    }
+    # rows stored in subheaders may share their bytes through pointers
+    if ($meta.rowLength > 0 and
+        $live > math.max($opts.maxBytes, len($data)) // $meta.rowLength) {
+        failLimit(io.sprintf(
+            "%d rows of %d bytes take over %d bytes",
             $live,
             $meta.rowLength,
             $opts.maxBytes));
@@ -832,6 +842,7 @@ func sas7Meta(data as bytes, head as Sas7Head, pages as Sas7Pages) {
                 $m.rowLength));
         }
     }
+    checkDisjoint($m.offsets, $m.widths);
     return $m;
 }
 
@@ -1030,6 +1041,8 @@ func sas7Rows(
     def parts as list of bytes init [];
     def got as int init 0;
     def deleted as int init 0;
+    # the moved rows read, by page and pointer
+    def moved as map of string to bool init {};
     for (def page in 0..$head.pageCount) {
         def t as int init $pages.types[$page];
         def base as int init $head.headerSize + $page * $head.pageSize;
@@ -1049,6 +1062,14 @@ func sas7Rows(
                 }
                 def row as bytes;
                 if ($comp == SAS7_COMP_REFERENCE) {
+                    def target as string init io.sprintf("%d/%d", $pages.ptrOffsets[$i], $size);
+                    if (maps.has($moved, $target)) {
+                        fail(io.sprintf(
+                            "subheader %d of page %d is referred to as a moved row twice",
+                            $size,
+                            $pages.ptrOffsets[$i]));
+                    }
+                    $moved[$target] = true;
                     $row = sas7Moved(
                         $data,
                         $head,

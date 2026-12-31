@@ -1042,6 +1042,7 @@ export func readSav(data as bytes, opts? as Options) as Dataset {
     }
 
     # value labels (record 3 + 4)
+    def attached as int init 0;
     for (def set in $d.labelSets) {
         def targets as list of int init [];
         def textual as bool init false;
@@ -1073,6 +1074,7 @@ export func readSav(data as bytes, opts? as Options) as Dataset {
             }
             $labels[$key] = decodeText($set.labels[$k], $cs);
         }
+        $attached = countLabels($attached, $targets, $labels, $opts);
         $vars = labelVariables($vars, $targets, $labels);
     }
 

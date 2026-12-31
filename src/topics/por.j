@@ -584,6 +584,12 @@ def const POR_RECORDS_AT as int init 464;
 /** The most digits a base-30 number may have. */
 def const POR_MAX_DIGITS as int init 64;
 
+/** How many pieces of lines are gathered before they are joined. */
+def const POR_BATCH as int init 8192;
+
+/** The blanks `porSkip` compares with at once, past a line of them. */
+def const POR_BLANKS as bytes init binary.make(4096, 32);
+
 /**
  * Where a reader stands in the record stream, with what it read last.
  *
@@ -602,29 +608,54 @@ def struct PorCursor {
  * columns.
  *
  * @param data {bytes} the file
+ * @param max {int} the most bytes to pad to (`Options.maxBytes`); a stream no longer than the
+ *   file is never over it
  * @return {bytes} the character stream
+ * @throws {Error} kind `"limit"` when short lines pad to more than that
  */
-func porStream(data as bytes) {
+func porStream(data as bytes, max as int) {
+    def newline as bytes init binary.make(1, 10);
+    def blanks as bytes init binary.make(80, 32);
+    def lines as int init math.max($max, len($data)) // 80;
+    # joined every few thousand lines, so a line does not cost a value each
+    def done as list of bytes init [];
     def parts as list of bytes init [];
-    def lines as list of bytes init binary.split($data, binary.make(1, 10));
-    def last as int init len($lines) - 1;
-    for (def k in 0..len($lines)) {
-        def size as int init len($lines[$k]);
-        if ($size > 0 and $lines[$k][$size - 1] == 13) {
+    def at as int init 0;
+    def line as int init 0;
+    while ($at < len($data)) {
+        def end as int init binary.indexOf($data, $newline, $at);
+        def next as int init $end + 1;
+        if ($end < 0) {
+            $end = len($data);
+            $next = $end;
+        }
+        def size as int init $end - $at;
+        if ($size > 0 and $data[$end - 1] == 13) {
             $size = $size - 1;
         }
-        if ($k == $last and $size == 0) {
-            continue;
+        # a last line without a line end that is empty is none
+        if ($size == 0 and $next == $end) {
+            break;
         }
+        $line = $line + 1;
         if ($size > 80) {
-            fail(io.sprintf("line %d is longer than 80 columns", $k + 1));
+            fail(io.sprintf("line %d is longer than 80 columns", $line));
         }
-        $parts[] = $lines[$k][..$size];
+        if ($line > $lines) {
+            failLimit(io.sprintf("the lines pad to over %d bytes (maxBytes)", $max));
+        }
+        $parts[] = $data[$at..$at + $size];
         if ($size < 80) {
-            $parts[] = binary.make(80 - $size, 32);
+            $parts[] = $blanks[$size..];
         }
+        if (len($parts) >= POR_BATCH) {
+            $done[] = binary.join($parts);
+            $parts = [];
+        }
+        $at = $next;
     }
-    return binary.join($parts);
+    $done[] = binary.join($parts);
+    return binary.join($done);
 }
 
 /**
@@ -664,7 +695,7 @@ func looksLikePor(data as bytes) {
     def head as bytes init $data[..math.min(len($data), 600)];
     def s as bytes;
     try {
-        $s = porStream($head);
+        $s = porStream($head, DEFAULT_MAX_BYTES);
     } catch (e) {
         return false;
     }
@@ -706,6 +737,12 @@ func porSkip(s as bytes, p as int) {
     def q as int init $p;
     while ($q < len($s) and $s[$q] == 32) {
         $q = $q + 1;
+        if ($q - $p == 80) {
+            # padding lines: whole blocks of blanks at once
+            while ($q + 4096 <= len($s) and $s[$q..$q + 4096] == POR_BLANKS) {
+                $q = $q + 4096;
+            }
+        }
     }
     return $q;
 }
@@ -946,7 +983,7 @@ func porLast(s as bytes, c as PorCursor) {
  */
 export func readPor(data as bytes, opts? as Options) as Dataset {
     checkSize($opts, 0, 0);
-    def s as bytes init porStream($data);
+    def s as bytes init porStream($data, $opts.maxBytes);
     need($s, 0, POR_RECORDS_AT, "the header");
     def tr as list of int init porTranslation($s);
     def same as bool init true;
@@ -994,6 +1031,7 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
     def nameAt as map of string to int init {};
     def declared as int init -1;
     def inData as bool init false;
+    def attached as int init 0;
     while (not $inData) {
         $c.pos = porSkip($s, $c.pos);
         need($s, $c.pos, 1, "a record tag");
@@ -1053,6 +1091,7 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
                     $vars[$cur].missingValues[] = valueKey($c.num);
                     $missNum[$cur][] = $c.num;
                 }
+                porCheckMissing($vars[$cur]);
             }
             when 57, 65, 66 {
                 porNeedVar($cur);
@@ -1070,6 +1109,7 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
                     $hi = $c.num;
                 }
                 $vars[$cur].missingRange = [$lo, $hi];
+                porCheckMissing($vars[$cur]);
             }
             when 67 {
                 porNeedVar($cur);
@@ -1110,6 +1150,7 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
                     $c = porString($s, $c);
                     $labels[$key] = decodeText(porLast($s, $c), $cs);
                 }
+                $attached = countLabels($attached, $targets, $labels, $opts);
                 $vars = labelVariables($vars, $targets, $labels);
             }
             when 69 {
@@ -1168,10 +1209,12 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
         }
         $rows = $rows + 1;
     }
-    for (def k in $c.pos..len($s)) {
-        if ($s[$k] != 90 and $s[$k] != 32) {
+    def k as int init $c.pos;
+    while ($k < len($s)) {
+        if ($s[$k] != 90) {
             fail("data after the end marker");
         }
+        $k = porSkip($s, $k + 1);
     }
     for (def i in 0..$nvars) {
         def keys as list of string init $vars[$i].missingValues;
@@ -1225,6 +1268,22 @@ export func readPor(data as bytes, opts? as Options) as Dataset {
 func porNeedVar(cur as int) {
     if ($cur < 0) {
         fail("a variable's record before any variable");
+    }
+}
+
+/**
+ * Throw unless a variable's missing values are ones SPSS can declare: up to
+ * three values, or a range and up to one value.
+ *
+ * @param v {Variable} the variable
+ */
+func porCheckMissing(v as Variable) {
+    def most as int init 3;
+    if (len($v.missingRange) > 0) {
+        $most = 1;
+    }
+    if (len($v.missingValues) > $most) {
+        fail("more missing values for " + $v.name + " than three, or a range and one");
     }
 }
 

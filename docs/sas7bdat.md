@@ -102,7 +102,7 @@ Names, labels and formats are decoded the same way.
 SAS keeps value labels apart from the data, in a format catalog written
 by `PROC FORMAT` (`formats.sas7bcat`). A variable names its format in
 `Variable.format`. `statfiles.readSas7bcat(data, opts?)` reads every value
-format of a catalog; `statfiles.withSasLabels(ds, catalog)` gives each
+format of a catalog; `statfiles.withSasLabels(ds, catalog, opts?)` gives each
 variable the labels of its format:
 
 ```jennifer
@@ -160,7 +160,11 @@ ReadStat refuses) are read and stepped over.
   once the reader has seen them all: memory grows with the rows found,
   not with the rows declared.
 - `Options.maxBytes` caps the size of the unpacked rows of a compressed
-  file, also checked before unpacking.
+  file, also checked before unpacking, and the rows of an uncompressed file
+  when they take more bytes than the file (rows stored in subheaders can
+  share their bytes).
+- Columns that overlap in the row, and a moved row that two references name,
+  are errors of kind `"statfiles"`.
 - A catalog that is not one, or whose blocks or entries contradict each
   other, throws kind `"statfiles"`. So does a block whose chain of links
   runs past a page or loops: the blocks together may not be longer than
@@ -169,6 +173,8 @@ ReadStat refuses) are read and stepped over.
   before it is parsed; so is one of more than `Options.maxCells` value
   labels, counted from each format's header before its labels are read
   (`OTHER` and range labels count, though they are left out of the map).
+- `withSasLabels` attaches at most `Options.maxCells` labels, a format counting
+  once per variable that names it; more is kind `"limit"`.
 
 ```jennifer
 try {

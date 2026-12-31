@@ -99,7 +99,8 @@ binary `strL` is decoded like text too.
 
 A file is refused whose rows times variables exceed
 `Options.maxCells` (default `DEFAULT_MAX_CELLS`) with kind `"limit"`, before
-anything is allocated. Everything else that is wrong throws kind
+anything is allocated. So is one whose variables hold more value labels than
+that, a label set counting once per variable that names it. Everything else that is wrong throws kind
 `"statfiles"`:
 
 - a truncated file, including an old-format file that ends inside its data

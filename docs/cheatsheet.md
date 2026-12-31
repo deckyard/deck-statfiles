@@ -46,7 +46,7 @@ name exactly as stored; a `row` counts from 0.
 | Function | Returns | Does |
 |---|---|---|
 | `readSas7bcat(data, opts?)` | `map of string to map of string to string` | the value labels of a SAS format catalog (`.sas7bcat`): format name (`GENDER`, `$GENDER`) to value to label; a format with no single-value label is left out |
-| `withSasLabels(ds, catalog)` | `Dataset` | `ds` with each variable's `valueLabels` from the catalog format its `format` names |
+| `withSasLabels(ds, catalog, opts?)` | `Dataset` | `ds` with each variable's `valueLabels` from the catalog format its `format` names; `maxCells` caps the labels attached |
 | `sasFormatName(format)` | `string` | a display format's catalog name: `$GENDER6.` is `$GENDER`, `8.2` is `""` |
 
 ## Cells and columns
@@ -103,5 +103,5 @@ name exactly as stored; a `row` counts from 0.
 | Field | Meaning |
 |---|---|
 | `encoding as string` | the text's character set, overriding the file's; `""` for the file's own |
-| `maxCells as int` | the most cells read, or value labels read from a `.sas7bcat`; kind `"limit"` beyond |
-| `maxBytes as int` | the most bytes compressed SPSS cases (`.zsav` zlib blocks, and bytecode in the uncompressed layout) or the rows of a compressed `.sas7bdat` unpack to, and the largest `.sas7bcat`; kind `"limit"` beyond |
+| `maxCells as int` | the most cells read, value labels held by the variables of a file, or value labels read from a `.sas7bcat`; kind `"limit"` beyond |
+| `maxBytes as int` | the most bytes compressed SPSS cases (`.zsav` zlib blocks, and bytecode in the uncompressed layout) or the rows of a compressed `.sas7bdat` unpack to, the largest `.sas7bcat`, and the rows of an uncompressed `.sas7bdat` or the padded lines of a `.por` that take more bytes than the file; kind `"limit"` beyond |

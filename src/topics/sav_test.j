@@ -361,3 +361,31 @@ func testSavEncodeFloat() {
     testing.assertEqual(savFormatOf(3, 9, 0), "COMMA9");
     testing.assertEqual(savFormatOf(0, 0, 0), "");
 }
+
+func testSavLabelsOfManyVariablesAreCapped() {
+    # three variables that share a set of four labels, in no cases
+    def header as string init "24464c32" + strings.replicate("20", 60) + "02000000" + "03000000" +
+        strings.replicate("00", 12) + "0000000000005940" + strings.replicate("20", 84);
+    def body as list of string init [];
+    for (def name in ["41", "42", "43"]) {
+        $body[] = "02000000" + strings.replicate("00", 12) + strings.replicate("00080500", 2) +
+            $name + "20202020202020";
+    }
+    $body[] = "03000000" + "04000000";
+    for (def value in [
+        "0000000000000000",
+        "000000000000f03f",
+        "0000000000000040",
+        "0000000000000840"
+    ]) {
+        $body[] = $value + "0161202020202020";
+    }
+    $body[] = "04000000" + "03000000" + "01000000" + "02000000" + "03000000";
+    def data as bytes init encoding.fromText(
+        "hex",
+        $header + strings.join($body, "") + "e7030000" + "00000000");
+    testing.assertEqual(
+        readSav($data, Options{maxCells: 12}).variables[2].valueLabels,
+        {"0": "a", "1": "a", "2": "a", "3": "a"});
+    testing.assertEqual(savKind($data, Options{maxCells: 11}), "limit");
+}

@@ -92,13 +92,15 @@ an error; set `Options.encoding` to read such a file anyway.
   so such a range reads back as `[HIGHEST, HIGHEST]`.
 - Lines of a `.por` may end in CR LF or LF; a line shorter than 80 columns
   counts as padded with blanks.
+- A `.por` variable has at most three missing values, or a range and one, as
+  SPSS allows; more is an error.
 
 ## Limits and errors
 
 | Error kind | When |
 |---|---|
 | `statfiles` | not an SPSS file; a truncated or malformed header, record, case or zlib block; data after the last case; an unknown record type, format code or compression code; text that does not decode |
-| `limit` | more than `Options.maxCells` cells (rows times variables); compressed cases that unpack to more than `Options.maxBytes` bytes, counting both the zlib blocks of a `.zsav` and the bytecode in the uncompressed layout (one code byte stands for 8 bytes) |
+| `limit` | more than `Options.maxCells` cells (rows times variables); compressed cases that unpack to more than `Options.maxBytes` bytes, counting both the zlib blocks of a `.zsav` and the bytecode in the uncompressed layout (one code byte stands for 8 bytes); more than `Options.maxCells` value labels, counted once per variable that names their set; short `.por` lines that pad to more than `Options.maxBytes` bytes and to more than the file |
 
 The checks are strict: a file that does not follow the format throws rather
 than being patched, so a truncated download fails instead of losing rows.

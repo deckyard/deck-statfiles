@@ -291,3 +291,16 @@ func testEveryReaderTakesOptionsOrTheDefaults() {
     testing.assertEqual(readSas7bcat($catalog), readSas7bcat($catalog, options()));
     testing.assertThrowsArgs("readSas7bcat", [$catalog, $one], "limit");
 }
+
+func testLabelsAreCountedPerVariable() {
+    def labels as map of string to string init {"1": "one", "2": "two"};
+    testing.assertEqual(countLabels(3, [0, 1, 0], $labels, Options{maxCells: 7}), 7);
+    testing.assertThrowsArgs("countLabels", [3, [0, 1, 0], $labels, Options{maxCells: 6}], "limit");
+}
+
+func testColumnsMayNotOverlap() {
+    checkDisjoint([], []);
+    checkDisjoint([8, 0, 12], [4, 8, 65535]);
+    testing.assertThrowsArgs("checkDisjoint", [[8, 0], [4, 9]], ERROR_KIND);
+    testing.assertThrowsArgs("checkDisjoint", [[8, 8], [1, 2]], ERROR_KIND);
+}

@@ -1655,3 +1655,38 @@ func testSas7Limits() {
     $opts.maxCells = 0;
     testing.assertEqual(sas7ErrorKind($data, $opts), ERROR_KIND);
 }
+
+func testSas7OverlappingColumns() {
+    def data as bytes init sas7Fixture(SAS7_FILE_WIDTHS_BE);
+    def offsets as int init sas7Locate($data, SAS7_SH_ATTRS) + 16;
+    for (def k in 0..8) {
+        $data[$offsets + $k] = $data[$offsets + 16 + $k];
+    }
+    testing.assertContains(sas7ErrorMessage($data, options()), "two columns overlap");
+}
+
+func testSas7RowsOverTheFileAreCapped() {
+    # uncompressed: maxBytes counts only when the rows take more than the file
+    def data as bytes init sas7Fixture(SAS7_FILE_WIDTHS_BE);
+    def at as int init sas7Locate($data, SAS7_SH_ROW_SIZE) + 48;
+    def declared as bytes init binary.setUint("be", $data, $at, 100000, 8);
+    testing.assertEqual(sas7ErrorKind($data, Options{maxBytes: 1}), "");
+    testing.assertEqual(sas7ErrorKind($declared, Options{maxBytes: 1}), "limit");
+    testing.assertEqual(sas7ErrorKind($declared, options()), ERROR_KIND);
+}
+
+func testSas7MovedRowIsReferredToOnce() {
+    # a 64-bit file: 24-byte pointers from byte 40 of the first page
+    def data as bytes init sas7Fixture(SAS7_FILE_MOVED_NONE);
+    def opts as Options init options();
+    def head as Sas7Head init sas7Head($data, $opts);
+    def pages as Sas7Pages init sas7Pages($data, $head);
+    def reference as int init lists.indexOf($pages.ptrComps, SAS7_COMP_REFERENCE);
+    testing.assertEqual($pages.ptrComps[$reference + 1], SAS7_COMP_ROW);
+    # the reference again in place of the next row's pointer
+    def from as int init $head.headerSize + 40 + 24 * $reference;
+    for (def k in 0..24) {
+        $data[$from + 24 + $k] = $data[$from + $k];
+    }
+    testing.assertContains(sas7ErrorMessage($data, $opts), "referred to as a moved row twice");
+}

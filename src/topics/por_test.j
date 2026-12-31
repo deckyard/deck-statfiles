@@ -232,3 +232,78 @@ func testPorMalformed() {
         }
     }
 }
+
+/**
+ * A portable file around records, with the header of POR_READSTAT.
+ *
+ * @param records {string} what follows the header, without its end marker
+ * @return {bytes} the file, in lines of 80 columns
+ */
+func porWith(records as string) {
+    def head as bytes init porStream(porFixture(POR_READSTAT), DEFAULT_MAX_BYTES)[..POR_RECORDS_AT];
+    def s as bytes init binary.concat(
+        $head,
+        encoding.encode("utf-8", "A8/202612296/120000" + $records));
+    $s = binary.concat($s, binary.make(80 - len($s) % 80, 90));
+    def lines as list of bytes init [];
+    for (def k in 0..len($s) // 80) {
+        $lines[] = $s[$k * 80..($k + 1) * 80];
+    }
+    return binary.join($lines, encoding.encode("utf-8", "\r\n"));
+}
+
+/** The records of one numeric variable X. */
+def const POR_ONE as string init "41/70/1/X5/8/2/5/8/2/";
+
+func testPorMissingValuesAreThoseSpssCanDeclare() {
+    for (def good in ["", "81/82/83/", "B1/5/89/", "89/B1/5/", "91/"]) {
+        testing.assertEqual(porKind(porWith(POR_ONE + $good + "F1/"), options()), "");
+    }
+    testing.assertEqual(
+        readPor(porWith(POR_ONE + "81/82/83/F1/3/4/")).missing[0],
+        ["user", "user", ""]);
+    for (def bad in ["81/82/83/84/", "B1/5/88/89/", "88/89/B1/5/", "88/89/91/"]) {
+        testing.assertEqual(porKind(porWith(POR_ONE + $bad + "F1/"), options()), ERROR_KIND);
+    }
+}
+
+func testPorLabelsOfManyVariablesAreCapped() {
+    def records as string init "42/70/1/A5/8/2/5/8/2/70/1/B5/8/2/5/8/2/" +
+        "D2/1/A1/B3/1/1/x2/1/y3/1/z" + "F";
+    def data as bytes init porWith($records);
+    testing.assertEqual(
+        readPor($data, Options{maxCells: 6}).variables[1].valueLabels,
+        {"1": "x", "2": "y", "3": "z"});
+    testing.assertEqual(porKind($data, Options{maxCells: 5}), "limit");
+}
+
+func testPorPaddingIsCapped() {
+    # 1,000 empty lines take 80,000 columns
+    def data as bytes init binary.concat(porWith(POR_ONE + "F1/2/"), binary.make(1001, 10));
+    def size as int init len(porStream($data, DEFAULT_MAX_BYTES));
+    testing.assertEqual($size, 80 * 1000 + len(porWith(POR_ONE + "F1/2/")) // 82 * 80 + 80);
+    testing.assertEqual(readPor($data, Options{maxBytes: $size}).numbers, [[1.0, 2.0]]);
+    testing.assertEqual(porKind($data, Options{maxBytes: $size - 1}), "limit");
+    # a file of whole lines takes no more than itself
+    testing.assertEqual(porKind(porWith(POR_ONE + "F1/2/"), Options{maxBytes: 1}), "");
+    # data after the end marker is found past the padding
+    testing.assertEqual(
+        porKind(binary.concat($data, encoding.encode("utf-8", "1/")), options()),
+        ERROR_KIND);
+}
+
+func testPorStreamPadsAndJoins() {
+    def lines as list of string init [];
+    def want as list of string init [];
+    for (def k in 0..POR_BATCH) {
+        def line as string init strings.replicate("x", $k % 81);
+        $lines[] = $line;
+        $want[] = $line + strings.replicate(" ", 80 - $k % 81);
+    }
+    testing.assertEqual(
+        porStream(
+            encoding.encode("utf-8", strings.join($lines, "\n") + "\r\n\r"),
+            DEFAULT_MAX_BYTES),
+        encoding.encode("utf-8", strings.join($want, "")));
+    testing.assertThrowsArgs("porStream", [binary.make(81, 65), 1], ERROR_KIND);
+}

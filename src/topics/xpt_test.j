@@ -434,3 +434,14 @@ func testXptBadEncoding() {
         testing.assertEqual($e.kind, ERROR_KIND);
     }
 }
+
+func testXptOverlappingVariables() {
+    def data as bytes init xptFixture(XPT_V5_BASIC);
+    def first as int init xptFind($data, "HEADER RECORD*******NAMESTR") + XPT_RECORD;
+    testing.assertEqual(xptKind($data), "");
+    # the second variable starts where the first does
+    for (def k in 0..4) {
+        $data[$first + 140 + 84 + $k] = $data[$first + 84 + $k];
+    }
+    testing.assertEqual(xptKind($data), ERROR_KIND);
+}

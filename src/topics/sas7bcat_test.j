@@ -69,6 +69,16 @@ func testSas7CatalogHadley() {
     testing.assertEqual(variable($ds, "q1").valueLabels, {"1": "R", "2": "SAS"});
 }
 
+func testSas7CatalogLabelsAreCapped() {
+    # GENDER and WORKSHOP attach two labels each
+    def formats as map of string to map of string to string init sas7cRead(SAS7_CATALOG_HADLEY);
+    def ds as Dataset init sas7Read(SAS7_FILE_HADLEY);
+    def ok as Dataset init withSasLabels($ds, $formats, Options{maxCells: 4});
+    testing.assertEqual(labelOf($ok, "gender", 0), "Female");
+    testing.assertThrowsArgs("withSasLabels", [$ds, $formats, Options{maxCells: 3}], "limit");
+    testing.assertThrowsArgs("withSasLabels", [$ds, $formats, Options{maxCells: 0}], "statfiles");
+}
+
 func testSas7CatalogMissing() {
     # a 64-bit catalog whose value is the special missing .A
     def formats as map of string to map of string to string init sas7cRead(SAS7_CATALOG_MISSING);

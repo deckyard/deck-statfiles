@@ -93,15 +93,23 @@ deck reads no server and has no error struct.
 ## Security and limits
 
 - `Options.maxCells` (`DEFAULT_MAX_CELLS`, 2 million) bounds the cells of
-  a data set and the labels of a catalog, checked before they are read.
+  a data set and the labels of a catalog, checked before they are read, and
+  the value labels attached to variables: each variable holds a copy of the
+  set it names, so 144 KB can name millions of labels.
 - `Options.maxBytes` (`DEFAULT_MAX_BYTES`, 256 MiB) bounds the `.zsav`
   zlib blocks, the expansion of SPSS bytecode (one code byte can stand for
   8 bytes), the rows of a compressed `.sas7bdat` and the size of a catalog.
+  Uncompressed `.sas7bdat` rows and `.por` lines count only when they take
+  more bytes than the file (rows sharing bytes through subheader pointers,
+  short lines padded to 80 columns), so a large plain file needs no option.
+- Overlapping columns, a moved row named by two references and more missing
+  values than SPSS can declare are refused: no writer produces them, and they
+  hid missing values or made the work quadratic.
 - Every offset, length and count read from a file is checked against what
   is left before use; `.sas7bcat` block chains must stay within their page
   and the file, since a looping chain was unbounded work.
-- Memory is linear in the number of cells whatever the format, so the cell
-  cap bounds it; lower the cap for untrusted files.
+- Memory is linear in the number of cells and attached labels whatever the
+  format, so the cell cap bounds it; lower the cap for untrusted files.
 
 ## Testing and validation
 
